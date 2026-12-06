@@ -1,0 +1,15 @@
+# Hooks de calidad de código que corren antes de cada commit.
+# Usan la versión de ruff fijada en poetry.lock (grupo dev), vía `poetry run`.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (autofix)
+        entry: poetry run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: poetry run ruff format
+        language: system
+        types: [python]
