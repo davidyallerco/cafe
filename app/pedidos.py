@@ -3,9 +3,16 @@
 from fastapi import APIRouter, HTTPException
 
 from app.db import Conexion
-from app.modelos import Pedido, PedidoNuevo
+from app.modelos import CambioEstado, Pedido, PedidoNuevo
 
 router = APIRouter(prefix="/pedidos", tags=["pedidos"])
+
+TRANSICIONES = {
+    "pendiente": {"pagado", "anulado"},
+    "pagado": {"entregado", "anulado"},
+    "entregado": set(),
+    "anulado": set(),
+}
 
 
 @router.post("", response_model=Pedido, status_code=201)
@@ -67,3 +74,29 @@ def obtener_pedido(pedido_id: int, con: Conexion):
     if fila is None:
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
     return dict(fila)
+
+
+@router.patch("/{pedido_id}/estado", response_model=Pedido)
+def cambiar_estado(pedido_id: int, datos: CambioEstado, con: Conexion):
+    fila = con.execute(
+        "SELECT id, cliente_id, estado, total FROM pedidos WHERE id = ?", (pedido_id,)
+    ).fetchone()
+    if fila is None:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    actual = fila["estado"]
+    if datos.estado not in TRANSICIONES[actual]:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Transición no permitida: {actual} -> {datos.estado}",
+        )
+    # El WHERE con el estado leído evita dos cambios simultáneos sobre el mismo pedido.
+    with con:
+        cur = con.execute(
+            "UPDATE pedidos SET estado = ? WHERE id = ? AND estado = ?",
+            (datos.estado, pedido_id, actual),
+        )
+    if cur.rowcount == 0:
+        raise HTTPException(
+            status_code=409, detail="El pedido cambió de estado; reintenta"
+        )
+    return {**dict(fila), "estado": datos.estado}

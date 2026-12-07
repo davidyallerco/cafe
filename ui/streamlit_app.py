@@ -41,3 +41,20 @@ with st.form("pedido"):
             )
         else:
             st.error(f"Error {r.status_code}: {r.json().get('detail')}")
+
+st.subheader("Mis pedidos")
+with st.form("mis_pedidos"):
+    id_consulta = st.number_input(
+        "ID de cliente", min_value=1, value=1, key="id_mis_pedidos"
+    )
+    consultar = st.form_submit_button("Ver pedidos")
+if consultar:
+    r = httpx.get(f"{API}/clientes/{int(id_consulta)}/pedidos", timeout=5)
+    if r.status_code == 200:
+        pedidos = r.json()
+        if pedidos:
+            st.dataframe(pedidos, width="stretch", hide_index=True)
+        else:
+            st.info("Este cliente no tiene pedidos.")
+    else:
+        st.error(f"Error {r.status_code}: {r.json().get('detail')}")

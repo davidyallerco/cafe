@@ -77,3 +77,28 @@ Datos: los importes monetarios usan float. El total se acumula con float en pedi
 
 ### 5
 Arquitectura: pedidos escribe en la tabla de catálogo. pedidos.py:17-18 lee productos y pedidos.py:35 modifica stock, pero catalogo.py:1 declara que el contexto catálogo "solo lee sus propias tablas". Esto acopla los dos contextos del ADR y deja que cambiar el significado de stock rompa pedidos. Un punto de extensión en catálogo (por ejemplo, un servicio de descuento de stock) lo resolvería.
+
+## Explora los códigos HTTP
+
+### Producto inexistente 404
+
+
+Ese ejemplo es de `GET /productos/999`. Para `POST /pedidos` con `producto_id` 999 el resultado real fue:
+
+{
+  "detail": "Producto 999 no existe"
+}
+
+Ejecuté los cuatro casos con `TestClient` sobre una base temporal (no toqué `data/`), en este orden, con el mismo cliente:
+
+| Caso | HTTP | Cuerpo | Qué capa respondió |
+|---|---|---|---|
+| Pedido válido: producto 8, cantidad 15 | 201 | `{"id": 5, "cliente_id": 1, "estado": "pendiente", "total": 180.0}` | Mi código (`pedidos.py`) calcula el total y devuelve el 201 (`pedidos.py:10`). La base solo guarda el pedido. |
+| Mismo producto 8, cantidad 15 otra vez | 409 | `{"detail": "Stock insuficiente para producto 8"}` | Mi código (`pedidos.py:23-24`). Tras el primer pedido quedan 5 unidades, así que la comprobación falla antes de tocar la base. |
+| Producto 999 | 404 | `{"detail": "Producto 999 no existe"}` | Mi código (`pedidos.py:21-22`). La consulta a la base no devuelve filas (`fetchone()` es `None`); la base no genera ningún error. |
+| Cantidad 0 | 422 | `{"detail": [{"type": "greater_than", "loc": ["body", "items", 0, "cantidad"], "msg": "Input should be greater than 0", ...}]}` | FastAPI/Pydantic (`modelos.py:16`, `Field(gt=0)`). La validación ocurre antes de que se ejecute mi código, y la base no interviene. |
+
+Resumen:
+- **FastAPI/Pydantic** responde el 422: rechaza el cuerpo antes de llegar a la función.
+- **Mi código** responde el 201, el 404 y el 409: son las comprobaciones explícitas de `crear_pedido`.
+- **La base** no responde ninguno de estos casos como error. Sus restricciones (`CHECK (stock >= 0)` en `db/schema.sql:16` y `CHECK (cantidad > 0)` en `db/schema.sql:39`) son una segunda barrera que no llegó a activarse en estas pruebas. Solo participa en el 201, al guardar el pedido.

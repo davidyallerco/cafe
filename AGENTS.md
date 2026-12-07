@@ -9,9 +9,11 @@ y base de datos SQLite. Gestionado con Poetry (`package-mode = false`).
 - Pruebas: `poetry run pytest -q`
 - Estilo: `poetry run ruff check .`
 - Hooks de pre-commit (una vez por clon): `poetry run pre-commit install`
-
-(Solo existen estos comandos. Cuando se agreguen otros, como arrancar la API
-o la pantalla, se documentan aquí.)
+- Crear la base de datos (`data/cafe.db`): `poetry run python scripts/crear_db.py`
+  (con `--reset` la borra y la vuelve a crear).
+- Arrancar la API (puerto 8000): `poetry run uvicorn app.main:app --port 8000`
+- Arrancar la pantalla: `poetry run streamlit run ui/streamlit_app.py`
+  (necesita la API corriendo; por defecto la busca en `http://127.0.0.1:8000`).
 
 ## 3. Arquitectura
 - `app/`       código de la aplicación (API, pantalla, lógica)
