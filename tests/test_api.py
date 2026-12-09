@@ -34,6 +34,29 @@ def test_producto_inexistente(cliente):
     assert cliente.get("/productos/999").status_code == 404
 
 
+def test_disponibilidad_con_stock_justo(cliente):
+    # La torta (id 8) tiene 20 unidades: pedir 20 sí está disponible
+    r = cliente.get("/productos/8/disponible", params={"cantidad": 20})
+    assert r.status_code == 200
+    assert r.json() == {"disponible": True, "stock": 20}
+
+
+def test_disponibilidad_insuficiente(cliente):
+    r = cliente.get("/productos/8/disponible", params={"cantidad": 21})
+    assert r.status_code == 200
+    assert r.json() == {"disponible": False, "stock": 20}
+
+
+def test_disponibilidad_producto_inexistente(cliente):
+    r = cliente.get("/productos/999/disponible", params={"cantidad": 1})
+    assert r.status_code == 404
+
+
+def test_disponibilidad_cantidad_no_positiva(cliente):
+    r = cliente.get("/productos/8/disponible", params={"cantidad": 0})
+    assert r.status_code == 422
+
+
 def test_obtener_cliente(cliente):
     r = cliente.get("/clientes/1")
     assert r.status_code == 200

@@ -13,6 +13,11 @@ class Producto(BaseModel):
     stock: int
 
 
+class Disponibilidad(BaseModel):
+    disponible: bool
+    stock: int
+
+
 class Cliente(BaseModel):
     id: int
     nombre: str

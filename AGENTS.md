@@ -5,7 +5,9 @@ Sistema de pedidos para una cafetería: API en FastAPI, pantalla en Streamlit
 y base de datos SQLite. Gestionado con Poetry (`package-mode = false`).
 
 ## 2. Comandos
-- Instalar dependencias: `poetry install`
+- Instalar dependencias: `poetry install --with rag`
+  (el grupo `rag` es opcional e instala Chroma, que necesita el servidor `cafe-contexto`;
+  sin `--with rag` solo se instala la base).
 - Pruebas: `poetry run pytest -q`
 - Estilo: `poetry run ruff check .`
 - Hooks de pre-commit (una vez por clon): `poetry run pre-commit install`
@@ -52,4 +54,8 @@ y base de datos SQLite. Gestionado con Poetry (`package-mode = false`).
 
 - cafe-db: consultas SELECT (máx. 50 filas), esquema en esquema://cafe,
   crear_pedido vía API (requiere uvicorn). Todo queda en logs/auditoria.jsonl.
+
+- cafe-contexto: buscar_codigo(consulta) busca por significado en código y docs.
+  Úsalo ANTES de modificar algo que no sabes dónde está.
+- Reindexar tras cambios: `poetry run python rag/indexar.py`
   
