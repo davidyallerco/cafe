@@ -44,3 +44,8 @@ y base de datos SQLite. Gestionado con Poetry (`package-mode = false`).
 - No silenciar reglas con `# noqa` sin justificación. Si es inevitable, usar el
   código exacto de la regla (p. ej. `# noqa: F401`) y explicar el motivo en el
   mismo comentario.
+
+## Herramientas MCP
+- cafe-archivos: lee archivos del proyecto (solo lectura, sin .env/.git/data).
+- Probar sin agente: `poetry run python scripts/probar_mcp.py mcp_servers/fs_server.py`
+- Regenerar configuración: `poetry run python scripts/configurar_mcp.py`
