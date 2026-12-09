@@ -102,3 +102,35 @@ Resumen:
 - **FastAPI/Pydantic** responde el 422: rechaza el cuerpo antes de llegar a la función.
 - **Mi código** responde el 201, el 404 y el 409: son las comprobaciones explícitas de `crear_pedido`.
 - **La base** no responde ninguno de estos casos como error. Sus restricciones (`CHECK (stock >= 0)` en `db/schema.sql:16` y `CHECK (cantidad > 0)` en `db/schema.sql:39`) son una segunda barrera que no llegó a activarse en estas pruebas. Solo participa en el 201, al guardar el pedido.
+
+## Tool vs resource: `listar_archivos` frente a `adr://lista`
+
+Agregué `adr://lista` (resource, `text/plain`) que devuelve los nombres de `docs/adr/*.md`, uno por línea. Lo verifiqué por stdio con `resources/list` y `resources/read`: devuelve `0001-stack.md` y `0002-estilo-arquitectura.md`.
+
+Diferencia de fondo:
+- **Tool (`listar_archivos`)**: la invoca el modelo cuando decide que la necesita. Recibe argumentos (`carpeta`) y puede usarse en mitad de una tarea sin que nadie lo pida.
+- **Resource (`adr://lista`)**: es contenido identificado por una URI que el cliente o el usuario adjunta. En Claude Code se menciona con `@` en el prompt. No recibe argumentos y el modelo no lo "decide" por su cuenta, aunque también puede leerlo con las herramientas de recursos.
+
+Cuándo conviene cada uno:
+- **Resource**: cuando el dato es estático, tiene una identidad clara y el usuario quiere darle contexto explícito, como "@adr://lista" antes de pedir una revisión de decisiones.
+- **Tool**: cuando el agente necesita explorar, filtrar o elegir argumentos (`carpeta`, `ruta`, `patron`), o cuando no sabe de antemano qué necesitará.
+
+Nota: en esta sesión, `ReadMcpResourceTool` devolvió "Resource not found" para `adr://lista`. La conexión del servidor se abrió antes de añadir el resource, así que hay que reiniciar `cafe-archivos` o la sesión para que aparezca. Es el mismo caso que con las herramientas nuevas.
+
+## /mcp mostrando cafe-archivos.
+   Manage MCP servers
+   4 servers
+
+     Project MCPs (D:\cursoIADesarrollo\ia_modulo02\clase01\edya-cafe-dmc\.mcp.json)
+   ❯ ✔ cafe-archivos            2 tools
+
+     claude.ai
+     ✔ claude.ai Claude Docs    9 tools
+     ✔ claude.ai Gmail          30 tools
+     ✔ claude.ai Google Drive   15 tools
+
+## El agente resumiendo la ADR con la herramienta.
+
+=== leer_archivo ruta=AGENTS.md
+¿Error?: False
+# CaféDMC
